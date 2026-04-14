@@ -6,12 +6,12 @@ class FirestoreService {
   );
 
   //create new note
-  Future<void> addNote(String title, String content, String tag, int jumlah) {
+  Future<void> addNote(String title, String content, String tanggal, String label) {
     return notes.add({
       'title': title,
       'content': content,
-      'tag': tag,
-      'jumlah': jumlah,
+      'tanggal': tanggal,
+      'label': label,
       'createdAt': Timestamp.now(),
     });
   }
@@ -22,12 +22,12 @@ class FirestoreService {
   }
 
   //update notes
-  Future<void> updateNote(String id, String title, String content, String tag, int jumlah) {
+  Future<void> updateNote(String id, String title, String content, String tanggal, String label) {
     return notes.doc(id).update({
       'title': title,
       'content': content,
-      'tag': tag,
-      'jumlah': jumlah,
+      'tanggal': tanggal,
+      'label': label,
       'createdAt': Timestamp.now(),
     });
   }

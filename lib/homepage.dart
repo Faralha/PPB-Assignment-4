@@ -12,24 +12,42 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final titleTextController = TextEditingController();
   final contentTextController = TextEditingController();
-  final tagTextController = TextEditingController();
-  final jumlahTextController = TextEditingController();
+  final tanggalTextController = TextEditingController();
+  final labelTextController = TextEditingController();
 
   final FirestoreService firestoreService = FirestoreService();
+
+  // Date Picker Function
+  // Pake future? idk
+  void pickDate() async {
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+
+    if (pickedDate != null) {
+      // Transform date to string
+      tanggalTextController.text =
+          "${pickedDate.day.toString().padLeft(2, '0')}-"
+          "${pickedDate.month.toString().padLeft(2, '0')}-"
+          "${pickedDate.year}";
+    }
+  }
 
   void openNoteBox({
     String? docId,
     String? existingTitle,
     String? existingNote,
-    String? existingTag,
-    String? existingJumlah,
+    String? existingTanggal,
+    String? existingLabel,
   }) async {
-    var parseInt = int.tryParse(existingJumlah.toString());
     if (docId != null) {
       titleTextController.text = existingTitle ?? '';
       contentTextController.text = existingNote ?? '';
-      tagTextController.text = existingTag ?? '';
-      jumlahTextController.text = parseInt.toString();
+      tanggalTextController.text = existingTanggal ?? '';
+      labelTextController.text = existingLabel ?? '';
     }
 
     showDialog(
@@ -51,15 +69,17 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(height: 10),
               TextField(
-                decoration: InputDecoration(labelText: "Tags"),
-                controller: tagTextController,
+                decoration: InputDecoration(labelText: "Tanggal"),
+                controller: tanggalTextController,
+                readOnly: true,
+                onTap: pickDate,
               ),
               const SizedBox(height: 10),
               TextField(
-                decoration: InputDecoration(labelText: "Jumlah"),
-                controller: jumlahTextController,
-                keyboardType: TextInputType.number,
-              )
+                decoration: InputDecoration(labelText: "Label"),
+                controller: labelTextController,
+                keyboardType: TextInputType.text,
+              ),
             ],
           ),
           actions: [
@@ -69,22 +89,22 @@ class _HomePageState extends State<HomePage> {
                   firestoreService.addNote(
                     titleTextController.text,
                     contentTextController.text,
-                    tagTextController.text,
-                    jumlahTextController.text as int,
+                    tanggalTextController.text,
+                    labelTextController.text,
                   );
                 } else {
                   firestoreService.updateNote(
                     docId,
                     titleTextController.text,
                     contentTextController.text,
-                    tagTextController.text,
-                    jumlahTextController.text as int
+                    tanggalTextController.text,
+                    labelTextController.text,
                   );
                 }
                 titleTextController.clear();
                 contentTextController.clear();
-                tagTextController.clear();
-                jumlahTextController.clear();
+                tanggalTextController.clear();
+                labelTextController.clear();
 
                 Navigator.pop(context);
               },
@@ -120,8 +140,27 @@ class _HomePageState extends State<HomePage> {
                     document.data() as Map<String, dynamic>;
                 String noteTitle = data['title'];
                 String noteContent = data['content'];
-                String noteTags = data['tag'];
-                String noteJumlah = data['jumlah'];
+                String noteTanggal = data['tanggal'];
+                String noteLabel = data['label'];
+
+                final labelWidgets = noteLabel
+                    .split(',')
+                    .map((label) => label.trim())
+                    .where((label) => label.isNotEmpty)
+                    .map(
+                      (label) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade100,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(label),
+                      ),
+                    )
+                    .toList();
 
                 return ListTile(
                   isThreeLine: true,
@@ -130,8 +169,10 @@ class _HomePageState extends State<HomePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(noteContent),
-                      Text(noteTags),
-                      Text(noteJumlah),
+                      Text(noteTanggal),
+                      const SizedBox(height: 6),
+                      if (labelWidgets.isNotEmpty)
+                        Wrap(spacing: 8, runSpacing: 8, children: labelWidgets),
                     ],
                   ),
                   trailing: Row(
@@ -144,8 +185,8 @@ class _HomePageState extends State<HomePage> {
                             docId: docId,
                             existingNote: noteContent,
                             existingTitle: noteTitle,
-                            existingTag: noteTags,
-                            existingJumlah: noteJumlah,
+                            existingTanggal: noteTanggal,
+                            existingLabel: noteLabel,
                           );
                         },
                       ),
